@@ -31,6 +31,7 @@ INSTANCE_AUTH_MODE = os.getenv("OPENCLAW_INSTANCE_AUTH_MODE", "token").strip().l
 MIGRATE_EXISTING_ON_START = os.getenv("OPENCLAW_MIGRATE_EXISTING_ON_START", "1").lower() in {"1", "true", "yes", "on"}
 TOKEN_MODE_DISABLE_DEVICE_AUTH = os.getenv("OPENCLAW_TOKEN_MODE_DISABLE_DEVICE_AUTH", "1").lower() in {"1", "true", "yes", "on"}
 ALLOW_ALL_ORIGINS = os.getenv("OPENCLAW_ALLOW_ALL_ORIGINS", "1").lower() in {"1", "true", "yes", "on"}
+ENABLE_CHAT_COMPLETIONS = os.getenv("OPENCLAW_ENABLE_CHAT_COMPLETIONS", "1").lower() in {"1", "true", "yes", "on"}
 OLLAMA_NETWORK = os.getenv("OPENCLAW_OLLAMA_NETWORK", "clawctl_default").strip() or "clawctl_default"
 OLLAMA_CONTAINER_NAME = os.getenv("OPENCLAW_OLLAMA_CONTAINER_NAME", "ollama").strip() or "ollama"
 ALLOWED_ORIGIN_HOSTS = [
@@ -264,6 +265,11 @@ class OpenClawManager:
                     ["node", "openclaw.mjs", "config", "set", "agents.defaults.model.primary", f"ollama/{model_id}"],
                 ]
             )
+        if ENABLE_CHAT_COMPLETIONS:
+            setup_commands.append(
+                ["node", "openclaw.mjs", "config", "set", "gateway.http.endpoints.chatCompletions", '{"enabled":true}', "--strict-json"]
+            )
+
         for cmd in setup_commands:
             self.client.containers.run(
                 image=image,
