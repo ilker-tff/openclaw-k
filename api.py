@@ -112,6 +112,38 @@ def restart_instance(user_id: str) -> dict:
         raise HTTPException(status_code=400, detail=str(exc)) from exc
 
 
+class WriteFileRequest(BaseModel):
+    path: str = Field(..., min_length=1, max_length=512, description="Relative path inside workspace (e.g. SOUL.md)")
+    content: str = Field(..., description="File content")
+
+
+@app.put("/instances/{user_id}/files")
+def write_file(user_id: str, req: WriteFileRequest) -> dict[str, str]:
+    """Write a file into a container's workspace directory."""
+    try:
+        manager = get_manager()
+        instance = manager.get_instance(user_id)
+        container_name = instance["container_name"]
+        container = manager.client.containers.get(container_name)
+
+        # Write content to the workspace via docker exec
+        # Escape content for shell safety
+        import base64
+        encoded = base64.b64encode(req.content.encode("utf-8")).decode("ascii")
+        workspace_path = f"/home/node/.openclaw/workspace/{req.path}"
+        cmd = f'sh -c "echo {encoded} | base64 -d > {workspace_path}"'
+        result = container.exec_run(["sh", "-c", f"echo '{encoded}' | base64 -d > {workspace_path}"])
+
+        if result.exit_code != 0:
+            raise ManagerError(f"Failed to write file: {result.output.decode('utf-8', errors='replace')}")
+
+        return {"status": "ok", "path": req.path, "user_id": user_id}
+    except ManagerError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=str(exc)) from exc
+
+
 @app.delete("/instances/{user_id}")
 def delete_instance(user_id: str) -> dict[str, str]:
     try:
