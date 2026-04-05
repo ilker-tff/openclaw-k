@@ -127,12 +127,12 @@ def write_file(user_id: str, req: WriteFileRequest) -> dict[str, str]:
         container = manager.client.containers.get(container_name)
 
         # Write content to the workspace via docker exec
-        # Escape content for shell safety
         import base64
+        import posixpath
         encoded = base64.b64encode(req.content.encode("utf-8")).decode("ascii")
         workspace_path = f"/home/node/.openclaw/workspace/{req.path}"
-        cmd = f'sh -c "echo {encoded} | base64 -d > {workspace_path}"'
-        result = container.exec_run(["sh", "-c", f"echo '{encoded}' | base64 -d > {workspace_path}"])
+        parent_dir = posixpath.dirname(workspace_path)
+        result = container.exec_run(["sh", "-c", f"mkdir -p {parent_dir} && echo '{encoded}' | base64 -d > {workspace_path}"])
 
         if result.exit_code != 0:
             raise ManagerError(f"Failed to write file: {result.output.decode('utf-8', errors='replace')}")
