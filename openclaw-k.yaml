@@ -18,5 +18,5 @@ defaults:
   publish_bind_ip: 0.0.0.0
   connect_host: 34.16.127.240
   skills_dir: ./skills
-  soul_file: ./SOUL.md
+  soul_file: ./workspace/SOUL.md
   workspace_dir: ./workspace
